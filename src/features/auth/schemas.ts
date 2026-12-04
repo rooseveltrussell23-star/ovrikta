@@ -8,13 +8,10 @@ const email = z
   .max(254, "Email must be 254 characters or fewer")
   .pipe(z.email("Enter a valid email address"));
 
+/** Business name is optional here: invited users join an existing organization instead. */
 export const signUpSchema = z.object({
   name: z.string().trim().min(1, "Your name is required").max(80, "Name must be 80 characters or fewer"),
-  organizationName: z
-    .string()
-    .trim()
-    .min(2, "Business name must be at least 2 characters")
-    .max(120, "Business name must be 120 characters or fewer"),
+  organizationName: z.string().trim().max(120, "Business name must be 120 characters or fewer").default(""),
   email,
   password: z
     .string()

@@ -1,5 +1,6 @@
-import { createHash, randomBytes } from "node:crypto";
-import { and, eq, gt, sql } from "drizzle-orm";
+import { randomBytes } from "node:crypto";
+import { hashToken } from "./tokens";
+import { and, asc, eq, gt, sql } from "drizzle-orm";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
@@ -18,9 +19,7 @@ export type SessionContext = {
   role: "owner" | "admin" | "member";
 };
 
-export function hashToken(token: string): string {
-  return createHash("sha256").update(token).digest("hex");
-}
+export { hashToken };
 
 /** Creates a server-side session and stores its token in an httpOnly cookie. */
 export async function createSession(userId: string): Promise<void> {
@@ -67,6 +66,7 @@ export const getSessionContext = cache(async (): Promise<SessionContext | null> 
     .innerJoin(memberships, eq(memberships.userId, users.id))
     .innerJoin(organizations, eq(organizations.id, memberships.organizationId))
     .where(and(eq(sessions.tokenHash, hashToken(token)), gt(sessions.expiresAt, sql`now()`)))
+    .orderBy(asc(memberships.createdAt))
     .limit(1);
 
   return row ?? null;

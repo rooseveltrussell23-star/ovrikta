@@ -158,6 +158,29 @@ export const workflowRuns = pgTable(
   (t) => [index("workflow_runs_org_created_idx").on(t.organizationId, t.createdAt)],
 );
 
+/**
+ * A pending invitation. Only a hash of the token is stored; the raw token is
+ * shown once to the inviter and never persisted.
+ */
+export const invitations = pgTable(
+  "invitations",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    organizationId: uuid("organization_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    email: text("email").notNull(),
+    role: membershipRole("role").notNull().default("member"),
+    tokenHash: text("token_hash").notNull().unique(),
+    invitedById: uuid("invited_by_id").references(() => users.id, { onDelete: "set null" }),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    acceptedAt: timestamp("accepted_at", { withTimezone: true }),
+    revokedAt: timestamp("revoked_at", { withTimezone: true }),
+    createdAt,
+  },
+  (t) => [index("invitations_org_idx").on(t.organizationId)],
+);
+
 export const messageChannel = pgEnum("message_channel", ["sms", "email"]);
 export const messageStatus = pgEnum("message_status", ["queued", "sent", "failed"]);
 

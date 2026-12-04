@@ -3,6 +3,7 @@ import { writeAudit } from "@/server/audit/audit";
 import { hashPassword, verifyPassword } from "@/server/auth/password";
 import { getDb } from "@/server/db";
 import { memberships, organizations, users } from "@/server/db/schema";
+import { acceptInvitation, findInvitation, InvitationError } from "./team.service";
 
 export type RegisterResult =
   | { ok: true; userId: string; organizationId: string }
@@ -42,6 +43,46 @@ export async function registerAccount(input: {
       return { ok: true as const, userId: user.id, organizationId: org.id };
     });
   } catch (err) {
+    if (typeof err === "object" && err !== null && "code" in err && err.code === UNIQUE_VIOLATION) {
+      return { ok: false, error: "An account with this email already exists." };
+    }
+    throw err;
+  }
+}
+
+/**
+ * Creates a user who joins an existing organization through an invitation.
+ * No new organization is created. The email must match the invitation.
+ */
+export async function registerWithInvitation(input: {
+  name: string;
+  email: string;
+  password: string;
+  token: string;
+}): Promise<RegisterResult> {
+  const invite = await findInvitation(input.token);
+  if (!invite) return { ok: false, error: "This invitation is invalid or has expired." };
+  if (invite.email !== input.email) {
+    return { ok: false, error: "This invitation was sent to a different email address." };
+  }
+
+  const [existing] = await getDb()
+    .select({ id: users.id })
+    .from(users)
+    .where(eq(users.email, input.email))
+    .limit(1);
+  if (existing) return { ok: false, error: "An account with this email already exists. Sign in to accept." };
+
+  const passwordHash = await hashPassword(input.password);
+  try {
+    const [user] = await getDb()
+      .insert(users)
+      .values({ email: input.email, name: input.name, passwordHash })
+      .returning({ id: users.id });
+    const organizationId = await acceptInvitation(user.id, input.email, input.token);
+    return { ok: true, userId: user.id, organizationId };
+  } catch (err) {
+    if (err instanceof InvitationError) return { ok: false, error: err.message };
     if (typeof err === "object" && err !== null && "code" in err && err.code === UNIQUE_VIOLATION) {
       return { ok: false, error: "An account with this email already exists." };
     }

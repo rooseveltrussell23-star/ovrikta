@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { hasRole } from "@/server/auth/permissions";
 import { requireSession } from "@/server/auth/session";
 import { NotFoundError } from "@/server/errors";
 import {
@@ -35,6 +36,7 @@ function fail(err: unknown): ActionResult {
 
 export async function createWorkflowAction(_prev: WorkflowFormState, formData: FormData): Promise<WorkflowFormState> {
   const ctx = await requireSession();
+  if (!hasRole(ctx, "admin")) return { error: "Only admins can manage automations." };
   const parsed = workflowSchema.safeParse(fields(formData));
   if (!parsed.success) {
     const fieldErrors: Record<string, string> = {};
@@ -69,6 +71,7 @@ export async function createWorkflowAction(_prev: WorkflowFormState, formData: F
 
 export async function setWorkflowEnabledAction(id: string, enabled: boolean): Promise<ActionResult> {
   const ctx = await requireSession();
+  if (!hasRole(ctx, "admin")) return { error: "Only admins can manage automations." };
   if (!z.uuid().safeParse(id).success) return { error: "Automation not found" };
   try {
     await setWorkflowEnabled({ organizationId: ctx.organizationId, userId: ctx.userId }, id, enabled);
@@ -81,6 +84,7 @@ export async function setWorkflowEnabledAction(id: string, enabled: boolean): Pr
 
 export async function deleteWorkflowAction(id: string): Promise<ActionResult> {
   const ctx = await requireSession();
+  if (!hasRole(ctx, "admin")) return { error: "Only admins can manage automations." };
   if (!z.uuid().safeParse(id).success) return { error: "Automation not found" };
   try {
     await deleteWorkflow({ organizationId: ctx.organizationId, userId: ctx.userId }, id);

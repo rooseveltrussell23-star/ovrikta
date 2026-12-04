@@ -1,8 +1,9 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { createSession, destroySession } from "@/server/auth/session";
-import { authenticateUser, registerAccount } from "@/server/services/accounts.service";
+import { requireSession, createSession, destroySession } from "@/server/auth/session";
+import { acceptInvitation, InvitationError } from "@/server/services/team.service";
+import { authenticateUser, registerAccount, registerWithInvitation } from "@/server/services/accounts.service";
 import { signInSchema, signUpSchema } from "./schemas";
 
 export type AuthState = { error?: string } | undefined;
@@ -14,10 +15,22 @@ function fields(formData: FormData): Record<string, string> {
 }
 
 export async function signUpAction(_prev: AuthState, formData: FormData): Promise<AuthState> {
-  const parsed = signUpSchema.safeParse(fields(formData));
+  const raw = fields(formData);
+  const parsed = signUpSchema.safeParse(raw);
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Check the form and try again." };
 
-  const result = await registerAccount(parsed.data);
+  const token = raw.invite;
+  if (token) {
+    const result = await registerWithInvitation({ ...parsed.data, token });
+    if (!result.ok) return { error: result.error };
+    await createSession(result.userId);
+    redirect("/dashboard");
+  }
+
+  if (parsed.data.organizationName.length < 2) {
+    return { error: "Business name must be at least 2 characters" };
+  }
+  const result = await registerAccount({ ...parsed.data, organizationName: parsed.data.organizationName });
   if (!result.ok) return { error: result.error };
 
   await createSession(result.userId);
@@ -25,13 +38,35 @@ export async function signUpAction(_prev: AuthState, formData: FormData): Promis
 }
 
 export async function signInAction(_prev: AuthState, formData: FormData): Promise<AuthState> {
-  const parsed = signInSchema.safeParse(fields(formData));
+  const raw = fields(formData);
+  const parsed = signInSchema.safeParse(raw);
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Check the form and try again." };
 
   const userId = await authenticateUser(parsed.data.email, parsed.data.password);
   if (!userId) return { error: "Email or password is incorrect." };
 
+  if (raw.invite) {
+    try {
+      await acceptInvitation(userId, parsed.data.email, raw.invite);
+    } catch (err) {
+      if (err instanceof InvitationError) return { error: err.message };
+      throw err;
+    }
+  }
+
   await createSession(userId);
+  redirect("/dashboard");
+}
+
+/** For a signed-in user opening an invitation link: joins the organization. */
+export async function acceptInviteAction(token: string): Promise<AuthState> {
+  const ctx = await requireSession();
+  try {
+    await acceptInvitation(ctx.userId, ctx.email, token);
+  } catch (err) {
+    if (err instanceof InvitationError) return { error: err.message };
+    throw err;
+  }
   redirect("/dashboard");
 }
 

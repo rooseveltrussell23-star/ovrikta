@@ -2,6 +2,7 @@ import { Reveal } from "@/components/motion/reveal";
 import { createWorkflowAction, deleteWorkflowAction, setWorkflowEnabledAction } from "@/features/automations/actions";
 import { WorkflowForm } from "@/features/automations/workflow-form";
 import { WorkflowRow, type WorkflowView } from "@/features/automations/workflow-row";
+import { hasRole } from "@/server/auth/permissions";
 import { requireSession } from "@/server/auth/session";
 import { listStages } from "@/server/services/pipeline.service";
 import { listRecentRuns, listWorkflows } from "@/server/services/workflows.service";
@@ -40,12 +41,16 @@ export default async function AutomationsPage() {
         </p>
       </Reveal>
 
-      <Reveal delay={0.05}>
-        <section aria-label="New automation" className="rounded-2xl border border-border bg-surface p-6 sm:p-8">
-          <h2 className="mb-5 text-lg font-semibold">New automation</h2>
-          <WorkflowForm action={createWorkflowAction} stages={stages.map((s) => ({ id: s.id, name: s.name }))} />
-        </section>
-      </Reveal>
+      {hasRole(ctx, "admin") ? (
+        <Reveal delay={0.05}>
+          <section aria-label="New automation" className="rounded-2xl border border-border bg-surface p-6 sm:p-8">
+            <h2 className="mb-5 text-lg font-semibold">New automation</h2>
+            <WorkflowForm action={createWorkflowAction} stages={stages.map((s) => ({ id: s.id, name: s.name }))} />
+          </section>
+        </Reveal>
+      ) : (
+        <p className="text-sm text-muted">Only admins can create or change automations. You can view them below.</p>
+      )}
 
       <Reveal delay={0.1}>
         <section aria-label="Your automations" className="rounded-2xl border border-border bg-surface p-6">
