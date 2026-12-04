@@ -106,6 +106,35 @@ export const dealStatus = pgEnum("deal_status", ["open", "won", "lost"]);
 
 export const activityType = pgEnum("activity_type", ["note", "call", "email", "meeting"]);
 
+export const messageChannel = pgEnum("message_channel", ["sms", "email"]);
+export const messageStatus = pgEnum("message_status", ["queued", "sent", "failed"]);
+
+/** Outbound messages to a contact. Inbound handling arrives with provider webhooks. */
+export const messages = pgTable(
+  "messages",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    organizationId: uuid("organization_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    contactId: uuid("contact_id")
+      .notNull()
+      .references(() => contacts.id, { onDelete: "cascade" }),
+    actorId: uuid("actor_id").references(() => users.id, { onDelete: "set null" }),
+    channel: messageChannel("channel").notNull(),
+    status: messageStatus("status").notNull().default("queued"),
+    toAddress: text("to_address").notNull(),
+    subject: text("subject"),
+    body: text("body").notNull(),
+    providerName: text("provider_name").notNull(),
+    providerMessageId: text("provider_message_id"),
+    errorMessage: text("error_message"),
+    createdAt,
+    sentAt: timestamp("sent_at", { withTimezone: true }),
+  },
+  (t) => [index("messages_contact_created_idx").on(t.contactId, t.createdAt)],
+);
+
 export const activities = pgTable(
   "activities",
   {

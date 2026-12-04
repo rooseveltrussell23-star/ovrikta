@@ -11,10 +11,6 @@ const navItems = [
   { href: "/tasks", label: "Tasks", icon: "☑" },
 ];
 
-const upcomingItems = [
-  { label: "Messages", icon: "✉", note: "Milestone 4" },
-];
-
 export function Sidebar() {
   const pathname = usePathname();
 
@@ -47,22 +43,6 @@ export function Sidebar() {
               </Link>
             );
           })}
-
-          <div className="hidden space-y-1 pt-4 md:block">
-            <p className="px-3 pb-1 text-[11px] font-medium uppercase tracking-wider text-muted/70">Coming up</p>
-            {upcomingItems.map((item) => (
-              <div
-                key={item.label}
-                className="flex items-center justify-between rounded-xl px-3 py-2 text-sm text-muted/60"
-              >
-                <span className="flex items-center gap-3">
-                  <span aria-hidden>{item.icon}</span>
-                  {item.label}
-                </span>
-                <span className="text-[10px] uppercase tracking-wide">{item.note}</span>
-              </div>
-            ))}
-          </div>
         </nav>
       </div>
     </aside>
