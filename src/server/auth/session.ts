@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { hashToken } from "./tokens";
-import { and, asc, eq, gt, sql } from "drizzle-orm";
+import { and, asc, eq, gt, lte, sql } from "drizzle-orm";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
@@ -26,7 +26,10 @@ export async function createSession(userId: string): Promise<void> {
   const token = randomBytes(32).toString("base64url");
   const expiresAt = new Date(Date.now() + SESSION_DAYS * 24 * 60 * 60 * 1000);
 
-  await getDb().insert(sessions).values({ userId, tokenHash: hashToken(token), expiresAt });
+  const db = getDb();
+  // Drop this user's expired sessions so the table does not grow without bound.
+  await db.delete(sessions).where(and(eq(sessions.userId, userId), lte(sessions.expiresAt, sql`now()`)));
+  await db.insert(sessions).values({ userId, tokenHash: hashToken(token), expiresAt });
 
   const jar = await cookies();
   jar.set(COOKIE_NAME, token, {

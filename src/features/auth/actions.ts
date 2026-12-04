@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { requireSession, createSession, destroySession } from "@/server/auth/session";
 import { acceptInvitation, InvitationError } from "@/server/services/team.service";
 import { authenticateUser, registerAccount, registerWithInvitation } from "@/server/services/accounts.service";
+import { clearFailures, isLocked, recordFailure } from "@/server/auth/throttle";
 import { signInSchema, signUpSchema } from "./schemas";
 
 export type AuthState = { error?: string } | undefined;
@@ -42,8 +43,16 @@ export async function signInAction(_prev: AuthState, formData: FormData): Promis
   const parsed = signInSchema.safeParse(raw);
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Check the form and try again." };
 
+  if (await isLocked(parsed.data.email)) {
+    return { error: "Too many failed attempts. Try again in 15 minutes." };
+  }
+
   const userId = await authenticateUser(parsed.data.email, parsed.data.password);
-  if (!userId) return { error: "Email or password is incorrect." };
+  if (!userId) {
+    await recordFailure(parsed.data.email);
+    return { error: "Email or password is incorrect." };
+  }
+  await clearFailures(parsed.data.email);
 
   if (raw.invite) {
     try {

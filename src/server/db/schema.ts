@@ -181,6 +181,17 @@ export const invitations = pgTable(
   (t) => [index("invitations_org_idx").on(t.organizationId)],
 );
 
+/** Failed sign-in attempts, keyed by normalised email. Used for lockout; old rows are pruned. */
+export const loginFailures = pgTable(
+  "login_failures",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    emailKey: text("email_key").notNull(),
+    createdAt,
+  },
+  (t) => [index("login_failures_key_idx").on(t.emailKey, t.createdAt)],
+);
+
 export const messageChannel = pgEnum("message_channel", ["sms", "email"]);
 export const messageStatus = pgEnum("message_status", ["queued", "sent", "failed"]);
 

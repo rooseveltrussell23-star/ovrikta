@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Field, FormError, Input } from "@/components/ui/field";
 import type { AuthState } from "./actions";
@@ -19,6 +19,7 @@ export function AuthForm({
 }) {
   const [state, formAction, pending] = useActionState<AuthState, FormData>(action, undefined);
   const isSignup = mode === "signup";
+  const [email, setEmail] = useState(invite?.email ?? "");
 
   return (
     <form action={formAction} className="space-y-5" noValidate>
@@ -37,13 +38,15 @@ export function AuthForm({
       ) : null}
 
       <Field label="Email" htmlFor="email">
+        {/* Controlled so the address survives a failed attempt, which resets uncontrolled forms. */}
         <Input
           id="email"
           name="email"
           type="email"
           required
           autoComplete="email"
-          defaultValue={invite?.email ?? ""}
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
           readOnly={Boolean(invite)}
         />
       </Field>
