@@ -1,0 +1,51 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Reveal } from "@/components/motion/reveal";
+import { DeleteContactButton } from "@/features/contacts/delete-contact-button";
+import { ContactForm } from "@/features/contacts/contact-form";
+import { deleteContactAction, updateContactAction } from "@/features/contacts/actions";
+import { requireSession } from "@/server/auth/session";
+import { getContact } from "@/server/services/contacts.service";
+
+export const instant = false;
+
+export default async function ContactDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const ctx = await requireSession();
+  const contact = await getContact(ctx.organizationId, id);
+  if (!contact) notFound();
+
+  return (
+    <div className="mx-auto max-w-3xl space-y-6">
+      <Reveal>
+        <Link href="/contacts" className="text-sm text-muted hover:text-foreground">
+          ← Back to contacts
+        </Link>
+        <h1 className="mt-3 text-3xl font-semibold tracking-tight">
+          {contact.firstName} {contact.lastName ?? ""}
+        </h1>
+        <p className="mt-1 text-sm text-muted">Added {contact.createdAt.toLocaleDateString()}</p>
+      </Reveal>
+
+      <Reveal delay={0.05}>
+        <div className="rounded-2xl border border-border bg-surface p-6 sm:p-8">
+          <ContactForm
+            action={updateContactAction.bind(null, contact.id)}
+            defaults={contact}
+            submitLabel="Save changes"
+          />
+        </div>
+      </Reveal>
+
+      <Reveal delay={0.1}>
+        <div className="flex items-center justify-between rounded-2xl border border-border bg-surface p-6">
+          <div>
+            <p className="font-medium">Delete contact</p>
+            <p className="text-sm text-muted">Removes this contact from your lists. The record is kept for audit.</p>
+          </div>
+          <DeleteContactButton action={deleteContactAction.bind(null, contact.id)} />
+        </div>
+      </Reveal>
+    </div>
+  );
+}
