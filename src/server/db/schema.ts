@@ -1,4 +1,5 @@
 import {
+  boolean,
   date,
   index,
   integer,
@@ -105,6 +106,57 @@ export const auditLog = pgTable(
 export const dealStatus = pgEnum("deal_status", ["open", "won", "lost"]);
 
 export const activityType = pgEnum("activity_type", ["note", "call", "email", "meeting"]);
+
+export const workflowTrigger = pgEnum("workflow_trigger", [
+  "contact_created",
+  "deal_stage_entered",
+  "deal_won",
+]);
+export const workflowAction = pgEnum("workflow_action", ["create_task", "log_note"]);
+export const workflowRunStatus = pgEnum("workflow_run_status", ["success", "failed"]);
+
+/**
+ * A simple "when X happens, do Y" rule. Deliberately limited: automations
+ * create tasks and notes but never send messages, so nothing reaches a
+ * contact without a person choosing to send it.
+ */
+export const workflows = pgTable(
+  "workflows",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    organizationId: uuid("organization_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    enabled: boolean("enabled").notNull().default(true),
+    trigger: workflowTrigger("trigger").notNull(),
+    triggerStageId: uuid("trigger_stage_id").references(() => pipelineStages.id, { onDelete: "cascade" }),
+    action: workflowAction("action").notNull(),
+    actionText: text("action_text").notNull(),
+    dueInDays: integer("due_in_days"),
+    createdAt,
+  },
+  (t) => [index("workflows_org_trigger_idx").on(t.organizationId, t.trigger)],
+);
+
+export const workflowRuns = pgTable(
+  "workflow_runs",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    organizationId: uuid("organization_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    workflowId: uuid("workflow_id")
+      .notNull()
+      .references(() => workflows.id, { onDelete: "cascade" }),
+    entityType: text("entity_type").notNull(),
+    entityId: uuid("entity_id").notNull(),
+    status: workflowRunStatus("status").notNull(),
+    error: text("error"),
+    createdAt,
+  },
+  (t) => [index("workflow_runs_org_created_idx").on(t.organizationId, t.createdAt)],
+);
 
 export const messageChannel = pgEnum("message_channel", ["sms", "email"]);
 export const messageStatus = pgEnum("message_status", ["queued", "sent", "failed"]);

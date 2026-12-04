@@ -5,9 +5,11 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireSession } from "@/server/auth/session";
 import { InvalidStateError, NotFoundError } from "@/server/errors";
+import { runWorkflowsSafely } from "@/server/automation/safe";
 import {
   createDeal,
   deleteDeal,
+  getDeal,
   moveDeal,
   setDealStatus,
   updateDeal,
@@ -92,10 +94,22 @@ export async function updateDealAction(
 
 export async function moveDealAction(dealId: string, stageId: string): Promise<ActionResult> {
   const ctx = await requireSession();
+  const before = await getDeal(ctx.organizationId, dealId);
   try {
     await moveDeal({ organizationId: ctx.organizationId, userId: ctx.userId }, dealId, stageId);
   } catch (err) {
     return { error: toMessage(err) };
+  }
+  const after = await getDeal(ctx.organizationId, dealId);
+  if (before && after && before.stageId !== after.stageId) {
+    await runWorkflowsSafely({
+      trigger: "deal_stage_entered",
+      organizationId: ctx.organizationId,
+      actorId: ctx.userId,
+      dealId,
+      contactId: after.contactId,
+      stageId: after.stageId,
+    });
   }
   revalidateBoard(dealId);
   return undefined;
@@ -103,10 +117,21 @@ export async function moveDealAction(dealId: string, stageId: string): Promise<A
 
 export async function setDealStatusAction(dealId: string, status: DealStatus): Promise<ActionResult> {
   const ctx = await requireSession();
+  const before = await getDeal(ctx.organizationId, dealId);
   try {
     await setDealStatus({ organizationId: ctx.organizationId, userId: ctx.userId }, dealId, status);
   } catch (err) {
     return { error: toMessage(err) };
+  }
+  if (before && before.status !== "won" && status === "won") {
+    const after = await getDeal(ctx.organizationId, dealId);
+    await runWorkflowsSafely({
+      trigger: "deal_won",
+      organizationId: ctx.organizationId,
+      actorId: ctx.userId,
+      dealId,
+      contactId: after?.contactId ?? null,
+    });
   }
   revalidateBoard(dealId);
   return undefined;

@@ -9,6 +9,7 @@ const navItems = [
   { href: "/contacts", label: "Contacts", icon: "◉" },
   { href: "/pipeline", label: "Pipeline", icon: "▦" },
   { href: "/tasks", label: "Tasks", icon: "☑" },
+  { href: "/automations", label: "Automations", icon: "⚡" },
 ];
 
 export function Sidebar() {

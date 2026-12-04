@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { runWorkflowsSafely } from "@/server/automation/safe";
 import { requireSession } from "@/server/auth/session";
 import {
   createContact,
@@ -52,6 +53,12 @@ export async function createContactAction(
   if ("state" in result) return result.state;
 
   const row = await createContact({ organizationId: ctx.organizationId, userId: ctx.userId }, result.data);
+  await runWorkflowsSafely({
+    trigger: "contact_created",
+    organizationId: ctx.organizationId,
+    actorId: ctx.userId,
+    contactId: row.id,
+  });
   revalidateContactViews(row.id);
   redirect(`/contacts/${row.id}`);
 }
