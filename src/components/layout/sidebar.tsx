@@ -10,6 +10,7 @@ const navItems = [
   { href: "/pipeline", label: "Pipeline", icon: "▦" },
   { href: "/tasks", label: "Tasks", icon: "☑" },
   { href: "/automations", label: "Automations", icon: "⚡" },
+  { href: "/analytics", label: "Analytics", icon: "▲" },
   { href: "/team", label: "Team", icon: "◍" },
 ];
 
