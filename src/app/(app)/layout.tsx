@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Sidebar } from "@/components/layout/sidebar";
 import { Button } from "@/components/ui/button";
 import { signOutAction } from "@/features/auth/actions";
@@ -15,7 +16,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="flex items-center justify-between gap-4 border-b border-border px-4 py-3 sm:px-8">
           <div className="min-w-0">
-            <p className="truncate text-sm font-medium">{ctx.organizationName}</p>
+            <Link href="/businesses" className="truncate text-sm font-medium hover:text-accent-2">
+              {ctx.organizationName}
+            </Link>
             <p className="truncate text-xs text-muted">
               {ctx.name} · {ctx.role}
             </p>

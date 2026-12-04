@@ -34,6 +34,10 @@ export const sessions = pgTable(
       .references(() => users.id, { onDelete: "cascade" }),
     /** SHA-256 of the session token. The raw token only ever lives in the cookie. */
     tokenHash: text("token_hash").notNull().unique(),
+    /** The business the user is currently working in. Null falls back to their first membership. */
+    activeOrganizationId: uuid("active_organization_id").references(() => organizations.id, {
+      onDelete: "set null",
+    }),
     expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
     createdAt,
   },

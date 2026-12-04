@@ -69,11 +69,21 @@ export const getSessionContext = cache(async (): Promise<SessionContext | null> 
     .innerJoin(memberships, eq(memberships.userId, users.id))
     .innerJoin(organizations, eq(organizations.id, memberships.organizationId))
     .where(and(eq(sessions.tokenHash, hashToken(token)), gt(sessions.expiresAt, sql`now()`)))
-    .orderBy(asc(memberships.createdAt))
+    // The active business first, then the user's oldest membership as the fallback.
+    .orderBy(
+      sql`case when ${memberships.organizationId} = ${sessions.activeOrganizationId} then 0 else 1 end`,
+      asc(memberships.createdAt),
+    )
     .limit(1);
 
   return row ?? null;
 });
+
+/** Hash of the current session token, or null when signed out. Used to update that session's row. */
+export async function currentSessionTokenHash(): Promise<string | null> {
+  const token = (await cookies()).get(COOKIE_NAME)?.value;
+  return token ? hashToken(token) : null;
+}
 
 /** For protected pages and layouts: redirects to /login when there is no session. */
 export async function requireSession(): Promise<SessionContext> {
