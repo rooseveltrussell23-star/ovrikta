@@ -1,5 +1,7 @@
 import {
+  date,
   index,
+  integer,
   jsonb,
   pgEnum,
   pgTable,
@@ -98,4 +100,72 @@ export const auditLog = pgTable(
     createdAt,
   },
   (t) => [index("audit_org_created_idx").on(t.organizationId, t.createdAt)],
+);
+
+export const dealStatus = pgEnum("deal_status", ["open", "won", "lost"]);
+
+export const pipelines = pgTable(
+  "pipelines",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    organizationId: uuid("organization_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    position: integer("position").notNull().default(0),
+    createdAt,
+  },
+  (t) => [index("pipelines_org_idx").on(t.organizationId)],
+);
+
+export const pipelineStages = pgTable(
+  "pipeline_stages",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    organizationId: uuid("organization_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    pipelineId: uuid("pipeline_id")
+      .notNull()
+      .references(() => pipelines.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    position: integer("position").notNull(),
+    color: text("color").notNull().default("#8b5cf6"),
+    createdAt,
+  },
+  (t) => [index("stages_pipeline_position_idx").on(t.pipelineId, t.position)],
+);
+
+export const deals = pgTable(
+  "deals",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    organizationId: uuid("organization_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    pipelineId: uuid("pipeline_id")
+      .notNull()
+      .references(() => pipelines.id, { onDelete: "cascade" }),
+    /** Deleting a stage that still holds deals is blocked by the database. */
+    stageId: uuid("stage_id")
+      .notNull()
+      .references(() => pipelineStages.id, { onDelete: "restrict" }),
+    contactId: uuid("contact_id").references(() => contacts.id, { onDelete: "set null" }),
+    ownerId: uuid("owner_id").references(() => users.id, { onDelete: "set null" }),
+    title: text("title").notNull(),
+    valueCents: integer("value_cents").notNull().default(0),
+    currency: text("currency").notNull().default("USD"),
+    status: dealStatus("status").notNull().default("open"),
+    /** Ordering within a stage; new and moved deals go to the end. */
+    position: integer("position").notNull().default(0),
+    expectedCloseOn: date("expected_close_on", { mode: "string" }),
+    closedAt: timestamp("closed_at", { withTimezone: true }),
+    createdAt,
+    updatedAt,
+    deletedAt: timestamp("deleted_at", { withTimezone: true }),
+  },
+  (t) => [
+    index("deals_org_stage_idx").on(t.organizationId, t.stageId, t.position),
+    index("deals_org_status_idx").on(t.organizationId, t.status),
+  ],
 );

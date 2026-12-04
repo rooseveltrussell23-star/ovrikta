@@ -7,10 +7,10 @@ import { cn } from "@/lib/utils";
 const navItems = [
   { href: "/dashboard", label: "Dashboard", icon: "◎" },
   { href: "/contacts", label: "Contacts", icon: "◉" },
+  { href: "/pipeline", label: "Pipeline", icon: "▦" },
 ];
 
 const upcomingItems = [
-  { label: "Pipelines", icon: "▦", note: "Milestone 2" },
   { label: "Tasks", icon: "☑", note: "Milestone 3" },
   { label: "Messages", icon: "✉", note: "Milestone 4" },
 ];

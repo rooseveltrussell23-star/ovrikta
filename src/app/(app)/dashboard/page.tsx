@@ -1,15 +1,20 @@
 import Link from "next/link";
 import { Reveal } from "@/components/motion/reveal";
 import { buttonClass } from "@/components/ui/button";
+import { formatMoney } from "@/lib/format";
 import { requireSession } from "@/server/auth/session";
 import { getDashboardStats } from "@/server/services/contacts.service";
+import { getPipelineBoard } from "@/server/services/pipeline.service";
 
 // Authenticated, per-request data: render the whole route before responding.
 export const instant = false;
 
 export default async function DashboardPage() {
   const ctx = await requireSession();
-  const stats = await getDashboardStats(ctx.organizationId);
+  const [stats, board] = await Promise.all([
+    getDashboardStats(ctx.organizationId),
+    getPipelineBoard(ctx.organizationId),
+  ]);
   const firstName = ctx.name.split(" ")[0];
 
   return (
@@ -29,10 +34,7 @@ export default async function DashboardPage() {
           <StatTile label="Added this week" value={stats.addedThisWeek} />
         </Reveal>
         <Reveal delay={0.15}>
-          <div className="rounded-2xl border border-dashed border-border-strong p-5">
-            <p className="text-sm text-muted">Open pipeline value</p>
-            <p className="mt-3 text-sm text-muted/80">Available in Milestone 2</p>
-          </div>
+          <StatTile label="Open pipeline" value={formatMoney(board.openValueCents)} />
         </Reveal>
       </div>
 
@@ -75,11 +77,13 @@ export default async function DashboardPage() {
   );
 }
 
-function StatTile({ label, value }: { label: string; value: number }) {
+function StatTile({ label, value }: { label: string; value: number | string }) {
   return (
     <div className="rounded-2xl border border-border bg-surface p-5 transition hover:border-border-strong hover:bg-surface-2">
       <p className="text-sm text-muted">{label}</p>
-      <p className="mt-3 text-4xl font-semibold tabular-nums text-gradient">{value.toLocaleString()}</p>
+      <p className="mt-3 text-4xl font-semibold tabular-nums text-gradient">
+        {typeof value === "number" ? value.toLocaleString() : value}
+      </p>
     </div>
   );
 }

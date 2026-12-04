@@ -11,6 +11,14 @@ export function Input({ className, ...props }: React.InputHTMLAttributes<HTMLInp
   return <input className={cn(inputClass, className)} {...props} />;
 }
 
+export function Select({ className, children, ...props }: React.SelectHTMLAttributes<HTMLSelectElement>) {
+  return (
+    <select className={cn(inputClass, "pr-8", className)} {...props}>
+      {children}
+    </select>
+  );
+}
+
 export function Field({
   label,
   htmlFor,

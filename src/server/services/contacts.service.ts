@@ -1,9 +1,10 @@
-import { and, count, desc, eq, gte, ilike, isNull, or, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, ilike, isNull, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { toContactRecord, type ContactInput } from "@/features/contacts/schemas";
 import { escapeLike } from "@/lib/utils";
 import { writeAudit } from "@/server/audit/audit";
 import { getDb } from "@/server/db";
+import { NotFoundError } from "@/server/errors";
 import { contacts } from "@/server/db/schema";
 
 export const PAGE_SIZE = 20;
@@ -95,12 +96,7 @@ export async function createContact(actor: Actor, input: ContactInput): Promise<
   });
 }
 
-export class NotFoundError extends Error {
-  constructor(message = "Contact not found") {
-    super(message);
-    this.name = "NotFoundError";
-  }
-}
+export { NotFoundError };
 
 export async function updateContact(actor: Actor, id: string, input: ContactInput): Promise<ContactRow> {
   return getDb().transaction(async (tx) => {
@@ -163,6 +159,16 @@ export async function deleteContact(actor: Actor, id: string): Promise<void> {
       entityId: id,
     });
   });
+}
+
+/** Compact list for pickers such as the deal form. */
+export async function listContactOptions(organizationId: string) {
+  return getDb()
+    .select({ id: contacts.id, firstName: contacts.firstName, lastName: contacts.lastName })
+    .from(contacts)
+    .where(and(eq(contacts.organizationId, organizationId), isNull(contacts.deletedAt)))
+    .orderBy(asc(contacts.firstName))
+    .limit(500);
 }
 
 export async function getDashboardStats(organizationId: string) {
