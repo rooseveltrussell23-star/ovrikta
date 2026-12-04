@@ -8,10 +8,10 @@ const navItems = [
   { href: "/dashboard", label: "Dashboard", icon: "◎" },
   { href: "/contacts", label: "Contacts", icon: "◉" },
   { href: "/pipeline", label: "Pipeline", icon: "▦" },
+  { href: "/tasks", label: "Tasks", icon: "☑" },
 ];
 
 const upcomingItems = [
-  { label: "Tasks", icon: "☑", note: "Milestone 3" },
   { label: "Messages", icon: "✉", note: "Milestone 4" },
 ];
 

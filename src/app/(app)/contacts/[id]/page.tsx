@@ -4,7 +4,11 @@ import { Reveal } from "@/components/motion/reveal";
 import { DeleteContactButton } from "@/features/contacts/delete-contact-button";
 import { ContactForm } from "@/features/contacts/contact-form";
 import { deleteContactAction, updateContactAction } from "@/features/contacts/actions";
+import { ActivityForm } from "@/features/activities/activity-form";
+import { Timeline } from "@/features/activities/timeline";
+import { logActivityAction } from "@/features/tasks/actions";
 import { requireSession } from "@/server/auth/session";
+import { listActivities } from "@/server/services/activities.service";
 import { getContact } from "@/server/services/contacts.service";
 
 export const instant = false;
@@ -14,6 +18,7 @@ export default async function ContactDetailPage({ params }: { params: Promise<{ 
   const ctx = await requireSession();
   const contact = await getContact(ctx.organizationId, id);
   if (!contact) notFound();
+  const activities = await listActivities(ctx.organizationId, { kind: "contact", id: contact.id });
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
@@ -35,6 +40,14 @@ export default async function ContactDetailPage({ params }: { params: Promise<{ 
             submitLabel="Save changes"
           />
         </div>
+      </Reveal>
+
+      <Reveal delay={0.08}>
+        <section aria-label="Activity" className="space-y-6 rounded-2xl border border-border bg-surface p-6 sm:p-8">
+          <h2 className="text-lg font-semibold">Activity</h2>
+          <ActivityForm action={logActivityAction.bind(null, { kind: "contact", id: contact.id })} />
+          <Timeline items={activities} />
+        </section>
       </Reveal>
 
       <Reveal delay={0.1}>

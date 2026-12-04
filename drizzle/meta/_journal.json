@@ -15,6 +15,13 @@
       "when": 1796356321745,
       "tag": "0001_sour_chameleon",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796356700016,
+      "tag": "0002_cool_zzzax",
+      "breakpoints": true
     }
   ]
 }

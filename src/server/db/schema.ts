@@ -104,6 +104,50 @@ export const auditLog = pgTable(
 
 export const dealStatus = pgEnum("deal_status", ["open", "won", "lost"]);
 
+export const activityType = pgEnum("activity_type", ["note", "call", "email", "meeting"]);
+
+export const activities = pgTable(
+  "activities",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    organizationId: uuid("organization_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    contactId: uuid("contact_id").references(() => contacts.id, { onDelete: "cascade" }),
+    dealId: uuid("deal_id").references(() => deals.id, { onDelete: "cascade" }),
+    actorId: uuid("actor_id").references(() => users.id, { onDelete: "set null" }),
+    type: activityType("type").notNull(),
+    body: text("body").notNull(),
+    occurredAt: timestamp("occurred_at", { withTimezone: true }).notNull().defaultNow(),
+    createdAt,
+  },
+  (t) => [
+    index("activities_contact_idx").on(t.contactId, t.occurredAt),
+    index("activities_deal_idx").on(t.dealId, t.occurredAt),
+  ],
+);
+
+export const tasks = pgTable(
+  "tasks",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    organizationId: uuid("organization_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    contactId: uuid("contact_id").references(() => contacts.id, { onDelete: "cascade" }),
+    dealId: uuid("deal_id").references(() => deals.id, { onDelete: "cascade" }),
+    assigneeId: uuid("assignee_id").references(() => users.id, { onDelete: "set null" }),
+    title: text("title").notNull(),
+    /** Calendar date in the database's time zone; compared against current_date. */
+    dueOn: date("due_on", { mode: "string" }),
+    completedAt: timestamp("completed_at", { withTimezone: true }),
+    createdAt,
+    updatedAt,
+    deletedAt: timestamp("deleted_at", { withTimezone: true }),
+  },
+  (t) => [index("tasks_org_due_idx").on(t.organizationId, t.dueOn)],
+);
+
 export const pipelines = pgTable(
   "pipelines",
   {

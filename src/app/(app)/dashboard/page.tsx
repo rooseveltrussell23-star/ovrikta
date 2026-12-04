@@ -5,15 +5,17 @@ import { formatMoney } from "@/lib/format";
 import { requireSession } from "@/server/auth/session";
 import { getDashboardStats } from "@/server/services/contacts.service";
 import { getPipelineBoard } from "@/server/services/pipeline.service";
+import { countDueTasks } from "@/server/services/tasks.service";
 
 // Authenticated, per-request data: render the whole route before responding.
 export const instant = false;
 
 export default async function DashboardPage() {
   const ctx = await requireSession();
-  const [stats, board] = await Promise.all([
+  const [stats, board, dueTasks] = await Promise.all([
     getDashboardStats(ctx.organizationId),
     getPipelineBoard(ctx.organizationId),
+    countDueTasks(ctx.organizationId),
   ]);
   const firstName = ctx.name.split(" ")[0];
 
@@ -35,6 +37,9 @@ export default async function DashboardPage() {
         </Reveal>
         <Reveal delay={0.15}>
           <StatTile label="Open pipeline" value={formatMoney(board.openValueCents)} />
+        </Reveal>
+        <Reveal delay={0.2}>
+          <StatTile label="Tasks due today or overdue" value={dueTasks} />
         </Reveal>
       </div>
 

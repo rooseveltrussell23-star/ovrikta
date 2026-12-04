@@ -6,7 +6,11 @@ import { deleteDealAction, setDealStatusAction, updateDealAction } from "@/featu
 import { DealForm } from "@/features/deals/deal-form";
 import { DealStatusControls } from "@/features/deals/deal-status-controls";
 import { formatMoney } from "@/lib/format";
+import { ActivityForm } from "@/features/activities/activity-form";
+import { Timeline } from "@/features/activities/timeline";
+import { logActivityAction } from "@/features/tasks/actions";
 import { requireSession } from "@/server/auth/session";
+import { listActivities } from "@/server/services/activities.service";
 import { listContactOptions } from "@/server/services/contacts.service";
 import { getDeal } from "@/server/services/deals.service";
 import { listStages } from "@/server/services/pipeline.service";
@@ -25,6 +29,7 @@ export default async function DealDetailPage({ params }: { params: Promise<{ id:
     listContactOptions(ctx.organizationId),
   ]);
   const stage = stages.find((s) => s.id === deal.stageId);
+  const activities = await listActivities(ctx.organizationId, { kind: "deal", id: deal.id });
   const statusLabel = deal.status === "open" ? "Open" : deal.status === "won" ? "Won" : "Lost";
 
   return (
@@ -65,6 +70,14 @@ export default async function DealDetailPage({ params }: { params: Promise<{ id:
             submitLabel="Save changes"
           />
         </div>
+      </Reveal>
+
+      <Reveal delay={0.12}>
+        <section aria-label="Activity" className="space-y-6 rounded-2xl border border-border bg-surface p-6 sm:p-8">
+          <h2 className="text-lg font-semibold">Activity</h2>
+          <ActivityForm action={logActivityAction.bind(null, { kind: "deal", id: deal.id })} />
+          <Timeline items={activities} />
+        </section>
       </Reveal>
 
       <Reveal delay={0.15}>
