@@ -80,6 +80,10 @@ export const contacts = pgTable(
     company: text("company"),
     source: text("source"),
     customFields: jsonb("custom_fields").$type<Record<string, string>>().notNull().default({}),
+    /** Set when the contact opts out of SMS (e.g. replies STOP). Blocks all SMS sends. */
+    smsOptedOutAt: timestamp("sms_opted_out_at", { withTimezone: true }),
+    /** Set when the contact unsubscribes from email. Blocks all email sends. */
+    emailOptedOutAt: timestamp("email_opted_out_at", { withTimezone: true }),
     createdAt,
     updatedAt,
     deletedAt: timestamp("deleted_at", { withTimezone: true }),

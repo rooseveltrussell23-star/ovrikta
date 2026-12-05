@@ -41,6 +41,13 @@ export async function sendMessage(
       input.channel === "sms" ? "This contact has no phone number." : "This contact has no email address.",
     );
   }
+  // Opt-outs are checked before anything is recorded or sent.
+  const optedOut = input.channel === "sms" ? contact.smsOptedOutAt : contact.emailOptedOutAt;
+  if (optedOut) {
+    throw new InvalidRecipient(
+      input.channel === "sms" ? "This contact has opted out of SMS." : "This contact has unsubscribed from email.",
+    );
+  }
 
   const [queued] = await db
     .insert(messages)
